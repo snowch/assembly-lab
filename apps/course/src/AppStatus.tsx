@@ -41,14 +41,16 @@ export function AppStatus({
   const newer = published.state === "available" || Boolean(offline?.runtimeMismatch) || olderSaved;
   const version = saving ? "downloading" : pending ? "ready" : published.state;
   const headerUpdate = Boolean(published.state === "available" || pending || olderSaved);
-  const verifiedCurrent = offline?.state === "ready" && savedCurrent;
+  // The worker verifies both the selected saved release and prepared downloads.
+  // A failed newer save cannot invalidate a still-verified older copy.
+  const verifiedOffline = offline?.state === "ready" || Boolean(pending);
   const transferFailure =
     !offline?.downloadCancelled && (offline?.downloadError || offline?.updateError === "download");
   const repair = offline?.state === "incomplete" && offline.hadVerified;
   const headerBadge: HeaderAvailability =
     saving || offline?.verifying
       ? "busy"
-      : verifiedCurrent
+      : verifiedOffline
         ? "ready"
         : offline?.state === "unsupported" || repair || transferFailure
           ? "unavailable"
@@ -60,12 +62,12 @@ export function AppStatus({
       : pending
         ? S.offlineDownloadReady
         : olderSaved
-          ? S.offlineCopyOlder
+          ? S.olderOfflineExplanation
           : headerBadge === "unavailable" && transferFailure
             ? S.downloadFailed
             : S.offlineStates[offline?.state ?? "unsupported"];
   const headerState = `${S.versionStates[version]}. ${headerOfflineState}`;
-  const announcement = headerBadge === "ready" ? S.offlineStates.ready : headerOfflineState;
+  const announcement = headerOfflineState;
   const identity = BUILD_VERSION?.sha.slice(0, 7) ?? RUNNING_BUILD?.slice(0, 7) ?? S.unknownBuild;
   const size = published.release?.totalBytes ?? offline?.totalBytes;
   const progress = offline?.preparing ? offline.updateProgress : offline;

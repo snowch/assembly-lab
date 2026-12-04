@@ -87,3 +87,49 @@ test("the real offline badge tracks terminal failure, repair and fresh offline m
     await site.close();
   }
 });
+
+test("an actual verified older offline copy remains ready after a newer save fails", async ({
+  context,
+}, info) => {
+  test.setTimeout(120000);
+  const site = await deployment();
+  try {
+    const a = await context.newPage();
+    await a.goto(site.url);
+    await expect.poll(() => a.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    const panelA = await openStatus(a);
+    await panelA.getByRole("button", { name: S.actions.download, exact: true }).click();
+    await offlineReady(a);
+    const b = site.publish("newer-prior-verified");
+    const newer = await context.newPage();
+    await newer.goto(site.url);
+    await expect.poll(() => newer.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await expect(newer.locator("meta[name=course-build-id]")).toHaveAttribute("content", b.buildId);
+    const panel = await openStatus(newer),
+      tool = newer.locator("#app-status-open");
+    await expect(tool).toHaveAttribute("data-header-badge", "ready");
+    await expect(tool).toHaveAccessibleDescription(/older version.*still use that copy offline/);
+    site.failure("/assembly-lab/native/Makefile", true);
+    await panel.getByRole("button", { name: /^(Update offline copy|Save offline copy)$/ }).click();
+    await expect(panel.getByRole("alert")).toBeVisible({ timeout: 30000 });
+    await expect(tool).toHaveAttribute("data-header-badge", "ready");
+    await expect(tool).toHaveAccessibleDescription(/older version.*still use that copy offline/);
+    await expect(newer.locator(".header-control-state[role=status]")).toHaveText(
+      S.olderOfflineExplanation,
+    );
+    await newer.screenshot({ path: info.outputPath("prior-copy-retained.png") });
+    site.connected(false);
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    expect((await fresh.goto(site.url))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator("meta[name=course-build-id]")).toHaveAttribute(
+      "content",
+      site.initial.buildId,
+    );
+    await offlineReady(fresh);
+    await expect(fresh.locator("#app-status-open")).toHaveAttribute("data-header-badge", "ready");
+    await fresh.screenshot({ path: info.outputPath("actual-fresh-offline-prior.png") });
+  } finally {
+    await site.close();
+  }
+});

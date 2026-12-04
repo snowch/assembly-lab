@@ -936,7 +936,7 @@ test("an online-only refreshed app explicitly saves its published runtime before
     ).toBeVisible({ timeout: 30000 });
     const header = page.locator("#app-status-open");
     await expect(header).toHaveAttribute("data-header-update", "true");
-    await expect(header).toHaveAttribute("data-header-badge", "neutral");
+    await expect(header).toHaveAttribute("data-header-badge", "ready");
     await expect(header).toHaveAccessibleDescription(
       `${S.versionStates.ready} ${S.offlineDownloadReady}`,
     );
