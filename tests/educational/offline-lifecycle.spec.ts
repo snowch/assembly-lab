@@ -405,6 +405,7 @@ for (const corrupt of [false, true]) {
       await expect(panel.locator('[data-version="available"]')).toBeVisible();
       await panel.getByRole("button", { name: "Update offline copy", exact: true }).click();
       await expect(panel.getByRole("alert")).toBeVisible({ timeout: 30000 });
+      await expect(page.locator("#app-status-open")).toHaveAttribute("data-header-badge", "ready");
       expect(await currentBuild(page)).toBe(site.initial.buildId);
       site.connected(false);
       await context.setOffline(true);
@@ -444,6 +445,7 @@ test("an interrupted first download resumes verified assets and removal preserve
     const panel = await openStatus(page);
     await panel.getByRole("button", { name: "Save offline copy", exact: true }).click();
     await expect(panel.locator('[data-offline="saving"]')).toBeVisible();
+    await expect(page.locator("#app-status-open")).toHaveAttribute("data-header-badge", "busy");
     await expect
       .poll(() => site.requests.some((path) => /^GET .*\/native\/Makefile$/.test(path)))
       .toBe(true);
@@ -454,6 +456,7 @@ test("an interrupted first download resumes verified assets and removal preserve
     expect(savedBytes).toBeLessThan(site.initial.totalBytes);
     await panel.getByRole("button", { name: /Cancel download/ }).click();
     await expect(panel.locator('[data-offline="incomplete"]')).toBeVisible();
+    await expect(page.locator("#app-status-open")).toHaveAttribute("data-header-badge", "neutral");
     await expect(panel.getByRole("alert")).toHaveCount(0);
     site.delay();
     await panel.getByRole("button", { name: "Resume download", exact: true }).click();
@@ -932,7 +935,8 @@ test("an online-only refreshed app explicitly saves its published runtime before
       mismatch.getByRole("button", { name: "Restart to update", exact: true }),
     ).toBeVisible({ timeout: 30000 });
     const header = page.locator("#app-status-open");
-    await expect(header).toHaveAttribute("data-header-badge", "update");
+    await expect(header).toHaveAttribute("data-header-update", "true");
+    await expect(header).toHaveAttribute("data-header-badge", "ready");
     await expect(header).toHaveAccessibleDescription(
       `${S.versionStates.ready} ${S.offlineDownloadReady}`,
     );

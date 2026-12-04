@@ -10,6 +10,7 @@ const activeUrl = new URL("__active_release__", scope).href;
 const legacyUrl = new URL("__legacy_bootstrap__", scope).href;
 const clientModeUrl = (id) => new URL(`__client_release__/${encodeURIComponent(id)}`, scope).href;
 const manifestUrl = (version) => new URL(`__release__/${version}`, scope).href;
+const verifiedUrl = (version) => new URL(`__verified_release__/${version}`, scope).href;
 let legacyBootstrap = false;
 async function setClientMode(id, value) {
   if (id)
@@ -170,11 +171,28 @@ async function status() {
   const result = await inspect();
   if (servingCacheName === nameFor(release) && !result.prepared) servingCacheName = undefined;
   const persistent = (await consent()) === true;
+  const ready = result.prepared && persistent && !legacyBootstrap;
+  // Consent is set when a download starts; it does not certify completion.
+  // Remember a genuinely verified copy separately so cancellation of a first
+  // download cannot be mistaken for corruption of a formerly complete copy.
+  let hadVerified = false;
+  try {
+    const settings = await caches.open(settingsName);
+    hadVerified = Boolean(await settings.match(verifiedUrl(release.version)));
+    if (ready && !hadVerified) {
+      await settings.put(verifiedUrl(release.version), new Response("true"));
+      hadVerified = true;
+    }
+  } catch {
+    // Do not turn a still-verified copy into a failure if the optional history
+    // marker cannot be stored.
+  }
   return {
     ...result,
     pendingVersion: pending?.version ?? null,
     pendingPrepared,
-    ready: result.prepared && persistent && !legacyBootstrap,
+    ready,
+    hadVerified,
     legacy: legacyBootstrap,
     consent: persistent,
     version: release.version,
