@@ -20,7 +20,7 @@ for (const colourScheme of ["light", "dark"] as const) {
     );
     await expect(status).toHaveAccessibleName(S.headerLabel);
     await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/);
-    for (const width of [320, 390, 820, 1440]) {
+    for (const width of [320, 360, 390, 768, 820, 1440]) {
       await page.setViewportSize({ width, height: 920 });
       for (const control of [toggle, status]) {
         const box = (await control.boundingBox())!;
@@ -46,6 +46,13 @@ for (const colourScheme of ["light", "dark"] as const) {
           await control.evaluate((element) => getComputedStyle(element).outlineStyle),
         ).not.toBe("none");
       }
+      const badge = status.locator(".header-offline-badge");
+      const badgeBox = (await badge.boundingBox())!;
+      const iconBox = (await status.locator(".header-control-icon").boundingBox())!;
+      expect(badgeBox.width).toBe(15);
+      expect(badgeBox.height).toBe(15);
+      expect(badgeBox.x + badgeBox.width - (iconBox.x + iconBox.width)).toBe(5);
+      expect(badgeBox.y + badgeBox.height - (iconBox.y + iconBox.height)).toBe(3);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

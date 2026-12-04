@@ -7,6 +7,7 @@ import type { useOffline } from "./offline";
 import { STRINGS } from "./strings";
 import { STATUS_STRINGS as S } from "./strings.status";
 import { MaterialSymbol } from "./MaterialSymbol";
+import { HeaderStatusBadge, type HeaderAvailability } from "./HeaderStatusBadge";
 import type { Theme } from "./theme";
 
 type Offline = ReturnType<typeof useOffline>;
@@ -39,20 +40,32 @@ export function AppStatus({
   const olderSaved = offline?.state === "ready" && !savedCurrent;
   const newer = published.state === "available" || Boolean(offline?.runtimeMismatch) || olderSaved;
   const version = saving ? "downloading" : pending ? "ready" : published.state;
-  const headerBadge =
-    published.state === "available" || pending || olderSaved
-      ? "update"
-      : !saving && offline?.state === "ready" && savedCurrent
+  const headerUpdate = Boolean(published.state === "available" || pending || olderSaved);
+  const verifiedCurrent = offline?.state === "ready" && savedCurrent;
+  const transferFailure =
+    !offline?.downloadCancelled && (offline?.downloadError || offline?.updateError === "download");
+  const repair = offline?.state === "incomplete" && offline.hadVerified;
+  const headerBadge: HeaderAvailability =
+    saving || offline?.verifying
+      ? "busy"
+      : verifiedCurrent
         ? "ready"
-        : undefined;
+        : offline?.state === "unsupported" || repair || transferFailure
+          ? "unavailable"
+          : "neutral";
   const headerOfflineState = saving
     ? S.offlineStates.saving
-    : pending
-      ? S.offlineDownloadReady
-      : olderSaved
-        ? S.offlineCopyOlder
-        : S.offlineStates[offline?.state ?? "unsupported"];
+    : offline?.verifying
+      ? S.compactOfflineStates.verifying
+      : pending
+        ? S.offlineDownloadReady
+        : olderSaved
+          ? S.offlineCopyOlder
+          : headerBadge === "unavailable" && transferFailure
+            ? S.downloadFailed
+            : S.offlineStates[offline?.state ?? "unsupported"];
   const headerState = `${S.versionStates[version]}. ${headerOfflineState}`;
+  const announcement = headerBadge === "ready" ? S.offlineStates.ready : headerOfflineState;
   const identity = BUILD_VERSION?.sha.slice(0, 7) ?? RUNNING_BUILD?.slice(0, 7) ?? S.unknownBuild;
   const size = published.release?.totalBytes ?? offline?.totalBytes;
   const progress = offline?.preparing ? offline.updateProgress : offline;
@@ -118,16 +131,13 @@ export function AppStatus({
         aria-describedby="app-status-header-state app-status-header-offline"
         title={`${S.headerLabel}: ${headerState}`}
         data-header-badge={headerBadge}
+        data-header-update={headerUpdate || undefined}
         onClick={openStatus}
       >
         <span className="header-control-icon" aria-hidden="true">
           <MaterialSymbol name="cloud_download" />
-          {headerBadge === "ready" && (
-            <span className="header-offline-badge">
-              <MaterialSymbol name="check" />
-            </span>
-          )}
-          {headerBadge === "update" && <span className="header-update-badge" />}
+          <HeaderStatusBadge status={headerBadge} />
+          {headerUpdate && <span className="header-update-badge">↑</span>}
         </span>
         <span className="header-control-label" data-header-label="">
           {S.headerShortLabel}
@@ -143,6 +153,9 @@ export function AppStatus({
           {headerOfflineState}
         </span>
       </button>
+      <span className="header-control-state" role="status">
+        {announcement}
+      </span>
       <dialog
         id="app-status-dialog"
         ref={dialog}

@@ -7,6 +7,7 @@ import { RUNNING_BUILD, type PublishedRelease } from "./latest-commit";
 export type OfflineState = "idle" | "saving" | "ready" | "incomplete" | "unsupported";
 interface WorkerStatus {
   ready?: boolean;
+  hadVerified?: boolean;
   prepared?: boolean;
   pendingVersion?: string | null;
   pendingPrepared?: boolean;
@@ -60,6 +61,7 @@ export interface OfflineStatus {
   totalBytes?: number;
   savedVersion?: string | null;
   savedCurrent?: boolean;
+  hadVerified?: boolean;
 }
 type UpdateError = "unsaved" | "tabs" | "download" | "changed";
 
@@ -70,6 +72,7 @@ export function useOffline(canReload: () => boolean, onCancel: () => void) {
     import.meta.env.PROD ? { state: "idle", updateWaiting: false } : null,
   );
   const [updating, setUpdating] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [updateError, setUpdateError] = useState<UpdateError | null>(null);
   const [reloadError, setReloadError] = useState<"offline" | "unsaved" | null>(null);
   const update = useRef(() => {});
@@ -161,11 +164,14 @@ export function useOffline(canReload: () => boolean, onCancel: () => void) {
     const refresh = async () => {
       const current = ++generation;
       const controller = registration?.active ?? null;
+      setVerifying(Boolean(controller));
       const snapshot = controller
         ? await workerRequest(controller, "OFFLINE_STATUS").catch(() => null)
         : null;
       const ready = snapshot?.ready === true;
-      if (disposed || current !== generation || transfer) return;
+      if (disposed || current !== generation) return;
+      setVerifying(false);
+      if (transfer) return;
       setStatus({
         state:
           (controller && !snapshot) || snapshot?.error === "storage"
@@ -180,6 +186,7 @@ export function useOffline(canReload: () => boolean, onCancel: () => void) {
         updateWaiting: registration?.waiting != null,
         savedVersion: ready ? (snapshot?.version ?? null) : null,
         savedCurrent: ready && !!RUNNING_BUILD && snapshot?.version === RUNNING_BUILD,
+        hadVerified: snapshot?.hadVerified === true,
         runtimeMismatch:
           !!controller &&
           !!snapshot &&
@@ -523,6 +530,7 @@ export function useOffline(canReload: () => boolean, onCancel: () => void) {
     status && {
       ...status,
       updating,
+      verifying,
       updateError,
       reloadError,
       reloadOnline: () => reloadOnline.current(),

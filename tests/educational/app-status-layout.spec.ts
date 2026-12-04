@@ -66,10 +66,12 @@ for (const [width, height] of [
         await expect(version).toHaveText(S.versionStates.available);
         const updateBox = (await trigger.locator(".header-update-badge").boundingBox())!;
         expect(updateBox.x + updateBox.width).toBeLessThanOrEqual(labelBox.x);
-        await expect(trigger).toHaveAttribute("data-header-badge", "update");
+        await expect(trigger).toHaveAttribute("data-header-update", "true");
+        await expect(trigger).toHaveAttribute("data-header-badge", "ready");
         await prepareUpdate(page);
         await expect(version).toHaveText(S.versionStates.ready);
-        await expect(trigger).toHaveAttribute("data-header-badge", "update");
+        await expect(trigger).toHaveAttribute("data-header-update", "true");
+        await expect(trigger).toHaveAttribute("data-header-badge", "ready");
         await expect(
           status.getByRole("button", { name: S.actions.restart, exact: true }),
         ).toBeVisible();

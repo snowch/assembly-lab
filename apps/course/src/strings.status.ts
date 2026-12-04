@@ -32,6 +32,7 @@ export const STATUS_STRINGS = {
     unsupported: "Offline access unavailable",
   },
   compactOfflineStates: {
+    verifying: "Checking saved files",
     idle: "Not saved offline",
     saving: "Saving offline copy",
     ready: "Saved offline",

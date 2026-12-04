@@ -686,31 +686,63 @@
 }
 .header-offline-badge {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+  border: 2px solid var(--bg-raised);
   border-radius: 50%;
-  background: var(--bg-raised);
-  color: var(--accent);
+  background: #52616b;
 }
-:root .shell-header .header-offline-badge .material-symbol {
-  width: 14px;
-  height: 14px;
-  flex-basis: 14px;
+:root .shell-header .header-offline-badge svg {
+  width: 11px;
+  height: 11px;
+  flex-basis: 11px;
+  fill: currentColor;
+}
+.header-offline-badge[data-badge="ready"] {
+  background: #176b5b;
+}
+.header-offline-badge[data-badge="busy"] {
+  background: #175cd3;
+}
+.header-offline-badge[data-badge="unavailable"] {
+  background: #b42318;
+}
+.header-offline-badge[data-badge="paused"] {
+  background: #946200;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header-offline-badge[data-badge="busy"] svg {
+    animation: header-status-spin 1s linear infinite;
+  }
+}
+@keyframes header-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (forced-colors: active) {
+  .header-offline-badge {
+    background: Canvas;
+    color: ButtonText;
+    border-color: CanvasText;
+  }
 }
 .header-update-badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--bg-raised);
+  top: -4px;
+  right: -4px;
+  color: var(--fg);
+  background: var(--bg-raised);
   border-radius: 50%;
-  background: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 12px;
 }
 :root .app-status-dialog .theme-settings > summary {
   min-height: 48px;
